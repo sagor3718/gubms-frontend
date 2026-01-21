@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import axiosInstance from "@/hooks/axiosInstance";
+import { API_BASE } from "@/lib/config";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 
@@ -73,7 +74,7 @@ export function ContactMessages() {
   const fetchMessages = async () => {
     try {
       setLoading(true);
-      const response = await fetch("http://localhost:5000/api/v1/contect-us");
+      const response = await fetch(`${API_BASE}/contect-us`);
 
       if (!response.ok) {
         throw new Error("Failed to fetch messages");

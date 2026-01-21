@@ -2,6 +2,7 @@
 import React, { useEffect } from "react";
 import { useAuth } from "./useAuth";
 import { useRouter, usePathname } from "next/navigation";
+import { toast } from "sonner";
 
 interface ProtectedSurveyProps {
   children: React.ReactNode;
@@ -14,7 +15,7 @@ const ProtectedSurvey = ({ children }: ProtectedSurveyProps) => {
   const pathname = usePathname();
 
   // Define ALL public routes that don't require authentication
-  const publicRoutes = ["/", "/schedule"];
+  const publicRoutes = ["/", "/schedule", "/contact-us"];
   const isPublicRoute = publicRoutes.includes(pathname);
   const isAuthRoute = pathname.startsWith("/auth");
   const isSurveyRoute = pathname === "/survey";
@@ -24,6 +25,17 @@ const ProtectedSurvey = ({ children }: ProtectedSurveyProps) => {
   const isDriver = user?.roles === "Driver";
   const hasSpecialRole = isAdmin || isDriver;
 
+  // Normalize verification flag - backend may store boolean, string, or number
+  const userIsVerified = (() => {
+    const v: any = (user as any)?.isVerified;
+    if (v === true || v === 1) return true;
+    if (typeof v === "string") {
+      const s = v.toLowerCase();
+      return s === "true" || s === "1" || s === "yes";
+    }
+    return false;
+  })();
+
   // User should NOT access survey if they've already completed it AND don't have special role
   const shouldBlockSurveyAccess =
     user && hasCompletedSurvey && isSurveyRoute && !hasSpecialRole;
@@ -32,8 +44,15 @@ const ProtectedSurvey = ({ children }: ProtectedSurveyProps) => {
   console.log("  - pathname:", pathname);
   console.log("  - isPublicRoute:", isPublicRoute);
   console.log("  - isAuthRoute:", isAuthRoute);
+
   console.log("  - user:", user);
   console.log("  - user role:", user?.roles);
+  console.log(
+    "  - user isVerified:",
+    user?.isVerified,
+    "-> normalized:",
+    userIsVerified
+  );
   console.log("  - hasCompletedSurvey:", hasCompletedSurvey);
   console.log("  - isAdmin:", isAdmin);
   console.log("  - isDriver:", isDriver);
@@ -66,19 +85,39 @@ const ProtectedSurvey = ({ children }: ProtectedSurveyProps) => {
       return;
     }
 
-    // If user has special role, allow access to all routes
+    // Check email verification for all authenticated users (except special roles)
+    if (user && !userIsVerified && !hasSpecialRole) {
+      console.log("📧 User not verified, redirecting to email verification");
+      router.push("/auth/email-verification");
+      return;
+    }
+
+    // If user has special role, allow access to all routes (bypass email verification)
     if (hasSpecialRole) {
       console.log(
-        "⭐ Special role user (Admin/Driver) - allowing access to all routes"
+        "⭐ Special role user (Admin/Driver) - allowing access to all routes (bypasses email verification)"
       );
-      // Special role users can access everything, no redirects needed
+
+      // NEW: Admin users should not access survey route
+      if (isAdmin && isSurveyRoute) {
+        console.log(
+          "🚫 Admin user trying to access survey - redirecting to home"
+        );
+        toast.info(
+          "Admins don't need to complete the survey. You have full access to the platform."
+        );
+        router.push("/");
+        return;
+      }
+
+      // Special role users can access everything except survey for Admin
       return;
     }
 
     console.log("👤 Regular user - applying survey rules");
 
     // Regular user exists but no survey - only allow survey route
-    if (!hasCompletedSurvey && !isSurveyRoute) {
+    if (!hasCompletedSurvey && !isSurveyRoute && userIsVerified) {
       console.log(
         "📝 Regular user hasn't completed survey, redirecting to survey"
       );
@@ -87,7 +126,7 @@ const ProtectedSurvey = ({ children }: ProtectedSurveyProps) => {
     }
 
     // Regular USER CAN NEVER USE SURVEY ROUTE AGAIN AFTER COMPLETION
-    if (hasCompletedSurvey && isSurveyRoute) {
+    if (hasCompletedSurvey && isSurveyRoute && userIsVerified) {
       console.log("🚫 Survey already completed - permanent redirect to home");
       router.push("/");
       return;
@@ -105,6 +144,8 @@ const ProtectedSurvey = ({ children }: ProtectedSurveyProps) => {
     isAuthRoute,
     isPublicRoute,
     hasSpecialRole,
+    isAdmin,
+    userIsVerified,
   ]);
 
   // Show loading only for protected routes (not public or auth routes)
@@ -132,9 +173,22 @@ const ProtectedSurvey = ({ children }: ProtectedSurveyProps) => {
     return null;
   }
 
-  // If user has special role, allow access to all routes
+  // Check email verification in the render logic as well
+  if (user && !userIsVerified && !hasSpecialRole) {
+    console.log("📧 Render blocking - user not verified");
+    return null;
+  }
+
+  // If user has special role, allow access to all routes (bypass email verification)
   if (hasSpecialRole) {
     console.log("⭐ Special role user - allowing access to all routes");
+
+    // NEW: Block Admin from survey route in render logic too
+    if (isAdmin && isSurveyRoute) {
+      console.log("🚫 Render blocking - Admin cannot access survey");
+      return null;
+    }
+
     return <>{children}</>;
   }
 

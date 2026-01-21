@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { Spinner } from "@/components/ui/spinner";
-import { UserData } from "./userType";
+import { API_BASE } from "@/lib/config";
 import UserTable from "./userTable";
+import { UserData } from "./userType";
 
 export default function UsersPage() {
   const [users, setUsers] = useState<UserData[]>([]);
@@ -19,14 +20,11 @@ export default function UsersPage() {
     try {
       setLoading(true);
       setError(null);
-      const response = await fetch(
-        "http://localhost:5000/api/v1/user/get-all-user",
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await fetch(`${API_BASE}/user/get-all-user`, {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
 
       if (!response.ok) {
         throw new Error(
@@ -65,7 +63,7 @@ export default function UsersPage() {
 
       // Use MongoDB _id for deletion
       const response = await fetch(
-        `http://localhost:5000/api/v1/user/delete-user/${userToDelete._id}`,
+        `${API_BASE}/user/delete-user/${userToDelete._id}`,
         {
           method: "DELETE",
         }
@@ -87,7 +85,7 @@ export default function UsersPage() {
     try {
       // Use MongoDB _id for update
       const response = await fetch(
-        `http://localhost:5000/api/v1/user/update-user/${updatedUser._id}`,
+        `${API_BASE}/user/update-user/${updatedUser._id}`,
         {
           method: "PUT",
           headers: {
@@ -114,13 +112,21 @@ export default function UsersPage() {
   return (
     <main className="min-h-screen bg-background p-8">
       <div className="max-w-7xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-4xl font-bold text-foreground mb-2">
-            User Management
-          </h1>
-          <p className="text-muted-foreground">
-            Manage and view all users in the system
-          </p>
+        <div className="mb-8 flex justify-between">
+          <div>
+            <h1 className="text-4xl font-bold text-foreground mb-2">
+              User Management
+            </h1>
+            <p className="text-muted-foreground">
+              Manage and view all users in the system
+            </p>
+          </div>
+          {/* <Link href={`/auth/login`}>
+            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-medium px-6 py-2 h-auto">
+              {" "}
+              Create New User
+            </Button>
+          </Link> */}
         </div>
 
         {loading && (

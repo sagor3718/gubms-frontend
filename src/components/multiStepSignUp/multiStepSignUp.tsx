@@ -18,17 +18,22 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
+import Cookies from "js-cookie";
+import { API_BASE } from "@/lib/config";
 
 export function MultiStepSignUp() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [isAnimating, setIsAnimating] = useState(false);
 
-  if (isAuthenticated) {
-    router.push("/");
-    toast.info("You're already logged in");
-  }
+  // Redirect verified or already authenticated users to home
+  useEffect(() => {
+    if (isAuthenticated || user?.isVerified) {
+      router.push("/");
+      toast.info("You're already logged in");
+    }
+  }, [isAuthenticated, user, router]);
 
   const [formData, setFormData] = useState<UserFormData>({
     uId: 0,
@@ -55,20 +60,21 @@ export function MultiStepSignUp() {
     console.log("Final form data:", finalData);
 
     try {
-      const response = await fetch(
-        "http://localhost:5000/api/v1/auth/create-user",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(finalData),
-        }
-      );
-
+      const response = await fetch(`${API_BASE}/auth/create-user`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(finalData),
+      });
+      const { email } = finalData;
       if (response.ok) {
-        toast.success("🎉 Account created successfully!");
-        router.push(`/auth/login`);
+        toast.success(
+          "🎉 Account created successfully! Please verify your email please"
+        );
+        Cookies.set("verification-email", email);
+
+        router.push(`/auth/email-verification`);
       } else {
         toast.error("Registration failed. Please try again.");
       }

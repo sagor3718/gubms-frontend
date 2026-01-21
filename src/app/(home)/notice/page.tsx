@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { API_BASE } from "@/lib/config";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bell, Eye, Calendar, Users, Filter, Sparkles } from "lucide-react";
+import { Bell, Eye, Calendar, Users, Filter } from "lucide-react";
 
 interface Notice {
   id: string;
@@ -73,9 +73,7 @@ export default function NoticeComponent({
   const fetchNotices = async () => {
     try {
       setLoading(true);
-      const response = await fetch(
-        "http://localhost:5000/api/v1/notice/get-all-notice"
-      );
+      const response = await fetch(`${API_BASE}/notice/get-all-notice`);
       const data = await response.json();
       setNotices(data.data || []);
     } catch (err) {

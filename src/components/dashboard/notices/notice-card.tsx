@@ -28,6 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { API_BASE } from "@/lib/config";
 
 interface NoticeCardProps {
   notice: Notice;
@@ -70,7 +71,7 @@ export default function NoticeCard({
     setIsDeleteLoading(true);
     try {
       const response = await fetch(
-        `http://localhost:5000/api/v1/notice/delete-notice/${notice.id}`,
+        `${API_BASE}/notice/delete-notice/${notice.id}`,
         {
           method: "DELETE",
         }
@@ -101,7 +102,7 @@ export default function NoticeCard({
       };
 
       const response = await fetch(
-        `http://localhost:5000/api/v1/notice/update-notice/${notice.id}`,
+        `${API_BASE}/notice/update-notice/${notice.id}`,
         {
           method: "PUT",
           headers: {

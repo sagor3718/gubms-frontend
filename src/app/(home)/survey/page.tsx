@@ -1,8 +1,5 @@
 "use client";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -10,12 +7,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import Logo from "../../../../public/GUBLogo.svg";
-import { Link, Clock, MapPin, GraduationCap, UserCheck } from "lucide-react";
-import Image from "next/image";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { API_BASE } from "@/lib/config";
 import { useRouter } from "next/navigation";
 import SurveyMain from "@/components/homeComponent/survey/surveyMain";
 
@@ -74,16 +68,13 @@ const Survey = () => {
       };
       console.log("SurveyData: ", surveyData);
 
-      const response = await fetch(
-        "http://localhost:5000/api/v1/survey/post-Survey",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(surveyData),
-        }
-      );
+      const response = await fetch(`${API_BASE}/survey/post-Survey`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(surveyData),
+      });
 
       if (response.ok) {
         alert("Survey submitted successfully! Thank you for your feedback.");

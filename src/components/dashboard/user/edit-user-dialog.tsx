@@ -1,8 +1,9 @@
 "use client";
 
-import type React from "react";
+import React from "react";
 
 import { useState } from "react";
+import { API_BASE } from "@/lib/config";
 import {
   Dialog,
   DialogContent,
@@ -61,7 +62,7 @@ export default function EditUserDialog({
     try {
       // Use the backend API with MongoDB _id
       const response = await fetch(
-        `http://localhost:5000/api/v1/user/update-user/${formData._id}`,
+        `${API_BASE}/user/update-user/${formData._id}`,
         {
           method: "PUT",
           headers: {

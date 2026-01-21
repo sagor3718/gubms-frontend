@@ -26,6 +26,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { toast } from "sonner";
+import { API_BASE } from "@/lib/config";
 
 interface Transaction {
   _id: string;
@@ -57,7 +58,7 @@ export function TransactionsTable() {
       setLoading(true);
       setError(null);
 
-      const response = await fetch("http://localhost:5000/api/v1/payment", {
+      const response = await fetch(`${API_BASE}/payment`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",

@@ -10,6 +10,7 @@ import {
 import { authService } from "./authServices";
 import axiosInstance from "@/hooks/axiosInstance";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 // Extend AuthState to include survey data
 interface ExtendedAuthState extends AuthState {
@@ -24,8 +25,8 @@ interface AuthContextType extends ExtendedAuthState {
   logout: () => void;
   clearError: () => void;
   updateUser: (userData: User) => void;
-  fetchSurveyData: () => Promise<void>;
-  markSurveyAsCompleted: (surveyData?: any) => void;
+  fetchSurveyData: (userId?: string, forceRefresh?: boolean) => Promise<void>;
+  markSurveyAsCompleted: (surveyData?: any, shouldRedirect?: boolean) => void; // Add shouldRedirect parameter
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(
@@ -59,7 +60,8 @@ const authReducer = (
         isAuthenticated: true,
         user: action.payload.user,
         token: action.payload.token,
-        initialCheckComplete: true,
+        // initialCheckComplete will be set after we finish initial async checks (like fetching survey)
+        initialCheckComplete: false,
       };
     case "AUTH_FAILURE":
       return {
@@ -143,8 +145,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const router = useRouter();
 
   // Function to fetch survey data - accepts userId as parameter
-  // Function to fetch survey data - accepts userId as parameter
-  const fetchSurveyData = async (userId?: string) => {
+  const fetchSurveyData = async (
+    userId?: string,
+    forceRefresh: boolean = false
+  ) => {
     const userToCheck = userId || state.user?.uId;
 
     if (!userToCheck) {
@@ -158,7 +162,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
       console.log("📡 Fetching survey data for user:", userToCheck);
       const response = await axiosInstance.get(
-        `survey/get-user/${userToCheck}`
+        `survey/get-user/${userToCheck}`,
+        {
+          headers: {
+            // When forceRefresh is true, opt-out of axios in-memory cache
+            ...(forceRefresh ? { "x-use-cache": "false" } : {}),
+          },
+        }
       );
 
       console.log("📊 Full Survey API Response:", response);
@@ -185,13 +195,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   };
 
-  // Function to mark survey as completed
-  const markSurveyAsCompleted = (surveyData?: any) => {
+  // Function to mark survey as completed - UPDATED with shouldRedirect parameter
+  const markSurveyAsCompleted = (
+    surveyData?: any,
+    shouldRedirect: boolean = true
+  ) => {
     console.log("🎉 Marking survey as completed with data:", surveyData);
+    console.log("🔀 Should redirect:", shouldRedirect);
+
     dispatch({
       type: "SURVEY_COMPLETED",
       payload: surveyData,
     });
+
+    // Only redirect if explicitly requested (default is true for backward compatibility)
+    if (shouldRedirect) {
+      console.log("🔄 Redirecting to home page after survey completion");
+      router.push("/");
+    } else {
+      console.log("⏸️ Skipping redirect to home page");
+    }
   };
 
   useEffect(() => {
@@ -212,6 +235,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           // Then fetch survey data with the user ID we know exists
           console.log("🕒 Fetching initial survey data for:", user.uId);
           await fetchSurveyData(user.uId);
+
+          // Now we've completed initial async checks
+          dispatch({ type: "INITIAL_CHECK_COMPLETE" });
         } else {
           console.log("❌ No user found in storage");
           dispatch({ type: "INITIAL_CHECK_COMPLETE" });
@@ -253,7 +279,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       // Redirect based on survey status
       if (surveyData) {
         console.log("✅ Survey completed, redirecting to home");
-        router.push("/");
+        toast.success(
+          "Login successful. Welcome to Green University Bus Management System"
+        );
+        window.location.href = "/";
       } else {
         console.log("❌ Survey not completed, redirecting to survey page");
         router.push("/survey");
@@ -292,7 +321,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     console.log("🚪 Logging out user");
     authService.logout();
     dispatch({ type: "AUTH_LOGOUT" });
-    router.push("/");
+    window.location.href = "/";
   };
 
   const clearError = () => {

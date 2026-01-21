@@ -1,5 +1,7 @@
 "use client";
 
+import { API_BASE } from "@/lib/config";
+
 import { useAuth } from "@/hooks/useAuth";
 import ProfileCard from "@/components/homeComponent/profile/profile-card";
 import EditProfileDialog from "@/components/homeComponent/profile/edit-profile";
@@ -17,12 +19,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 
 export default function ProfilePage() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
+
+  const surverHandler = () => {
+    if (user?.roles === "Admin") {
+      toast.info("Admin Can't Add Survery");
+      return;
+    }
+    window.location.href = "/survey";
+  };
 
   console.log("ProfilePage - User data:", user); // Debug log
   console.log("ProfilePage - Auth loading:", isLoading); // Debug log
@@ -32,7 +42,7 @@ export default function ProfilePage() {
   const handleUpdateProfile = async (updatedUserData: any) => {
     try {
       const response = await fetch(
-        `http://localhost:5000/api/v1/user/update-user/${user?._id}`,
+        `${API_BASE}/user/update-user/${user?._id}`,
         {
           method: "PUT",
           headers: {
@@ -162,9 +172,10 @@ export default function ProfilePage() {
                   onUpdateProfile={handleUpdateProfile}
                 />
               </div>
-              <Link href="/survey">
-                <Button variant="default">Add Survey</Button>
-              </Link>
+
+              <Button variant="default" onClick={surverHandler}>
+                Add Survey
+              </Button>
             </div>
           </div>
         </div>

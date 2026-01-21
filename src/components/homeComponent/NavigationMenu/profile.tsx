@@ -8,29 +8,23 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/useAuth";
-import { UserTypes } from "@/lib/userType";
 import {
-  BadgeDollarSign,
-  CircleUser,
-  Cog,
-  HandCoins,
-  LayoutDashboard,
-  LogOut,
-  User,
-  Settings,
   CreditCard,
-  Shield,
-  Bell,
   HelpCircle,
-  NotebookPen,
+  LogOut,
+  Settings,
+  Shield,
+  User,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 const Profile = () => {
   const { user, logout } = useAuth();
   const [LoginUser, setLoginUser] = useState<any>(user);
+  const router = useRouter();
 
   const handleLogout = async () => {
     try {
@@ -191,14 +185,15 @@ const Profile = () => {
 
           {/* Admin Dashboard */}
           {LoginUser?.roles === "Admin" && (
-            <DropdownMenuItem className="flex items-center p-3 rounded-lg cursor-pointer hover:bg-accent hover:text-white transition-all duration-200 group">
-              <Link href="/dashboard" className="flex items-center w-full">
-                <Shield className="h-4 w-4 mr-3 text-gray-600 group-hover:text-white" />
-                <span className="font-medium">Admin Dashboard</span>
-                <span className="ml-auto bg-red-100 text-red-800 text-xs rounded-full px-2 py-1">
-                  Admin
-                </span>
-              </Link>
+            <DropdownMenuItem
+              className="flex items-center p-3 rounded-lg cursor-pointer hover:bg-accent hover:text-white transition-all duration-200 group"
+              onClick={() => router.push("/admin/user")}
+            >
+              <Shield className="h-4 w-4 mr-3 text-gray-600 group-hover:text-white" />
+              <span className="font-medium">Admin Dashboard</span>
+              <span className="ml-auto bg-red-100 text-red-800 text-xs rounded-full px-2 py-1">
+                Admin
+              </span>
             </DropdownMenuItem>
           )}
 
